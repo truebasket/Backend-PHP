@@ -1,30 +1,27 @@
 ---
 deployment:
   tasks:
-    # Set the deployment path (update this if using a subdomain or addon domain)
-    - export DEPLOYPATH=/home/njkmnpdoreg7/public_html/
-
     # Copy all files from the repository to the deployment path
-    - /bin/cp -R . $DEPLOYPATH
+    - /bin/cp -R . /home/njkmnpdoreg7/public_html/
 
     # Install Composer dependencies (production only, no dev packages)
-    - cd $DEPLOYPATH && /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction
+    - /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction --working-dir=/home/njkmnpdoreg7/public_html
 
     # Set correct permissions for Laravel storage and cache directories
-    - /bin/chmod -R 775 $DEPLOYPATH/storage
-    - /bin/chmod -R 775 $DEPLOYPATH/bootstrap/cache
+    - /bin/chmod -R 775 /home/njkmnpdoreg7/public_html/storage
+    - /bin/chmod -R 775 /home/njkmnpdoreg7/public_html/bootstrap/cache
 
     # Clear and rebuild caches
-    - cd $DEPLOYPATH && php artisan config:clear
-    - cd $DEPLOYPATH && php artisan config:cache
-    - cd $DEPLOYPATH && php artisan route:clear
-    - cd $DEPLOYPATH && php artisan route:cache
-    - cd $DEPLOYPATH && php artisan view:clear
-    - cd $DEPLOYPATH && php artisan view:cache
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan config:clear
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan config:cache
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan route:clear
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan route:cache
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan view:clear
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan view:cache
 
     # Create the storage symlink (needed for file uploads/public storage)
-    - cd $DEPLOYPATH && php artisan storage:link
+    - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan storage:link
 
-    # Uncomment the line below to run migrations automatically on each deploy
+    # Run database migrations automatically on each deploy
     # WARNING: Only enable this if you are sure about your migration state
-    # - cd $DEPLOYPATH && php artisan migrate --force
+    # - /usr/local/bin/php /home/njkmnpdoreg7/public_html/artisan migrate --force
