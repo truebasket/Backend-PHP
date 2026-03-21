@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Alias the custom middleware for API token verification
         $middleware->alias([
             'verify.api.token' => \App\Http\Middleware\VerifyApiToken::class,
+            'verify.partner.token' => \App\Http\Middleware\VerifyPartnerToken::class,
+            'AdminTokenAuth' => \App\Http\Middleware\AdminTokenAuth::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
