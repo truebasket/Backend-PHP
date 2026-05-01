@@ -16,16 +16,18 @@ use Illuminate\Support\Facades\Route;
 
 // Public Routes (No Authentication Required)
 Route::prefix('auth')->group(function () {
-    // OTP based authentication - User/Customer
-    Route::post('login', 'App\Http\Controllers\Auth\AuthController@login');
+    // Password based authentication - User/Customer
+
+    Route::post('send-otp', 'App\Http\Controllers\Auth\AuthController@sendOtp');
     Route::post('verify-otp', 'App\Http\Controllers\Auth\AuthController@verifyOtp');
     Route::post('resend-otp', 'App\Http\Controllers\Auth\AuthController@resendOtp');
 });
 
 // Partner Public Routes (No Authentication Required)
 Route::prefix('partner/auth')->group(function () {
-    // OTP based authentication - Partner/Maid
-    Route::post('login', 'App\Http\Controllers\Partner\PartnerAuthController@login');
+    // Password based authentication - Partner/Maid
+    
+    Route::post('send-otp', 'App\Http\Controllers\Partner\PartnerAuthController@sendOtp');
     Route::post('verify-otp', 'App\Http\Controllers\Partner\PartnerAuthController@verifyOtp');
     Route::post('resend-otp', 'App\Http\Controllers\Partner\PartnerAuthController@resendOtp');
 });
@@ -36,6 +38,12 @@ Route::prefix('location')->group(function () {
     Route::get('by-coordinates', 'App\Http\Controllers\Location\LocationController@getByCoordinates');
     Route::post('check-service-area', 'App\Http\Controllers\Location\LocationController@checkServiceArea');
     Route::get('service-areas', 'App\Http\Controllers\Location\LocationController@getServiceAreas');
+});
+
+// Tickets (User or Partner authentication)
+Route::middleware('verify.user_or_partner.token')->group(function () {
+    Route::post('tickets', 'App\Http\Controllers\Ticket\TicketController@store');
+    Route::get('tickets', 'App\Http\Controllers\Ticket\TicketController@index');
 });
 
 // Protected Routes (Authentication Required)
@@ -64,6 +72,13 @@ Route::middleware('verify.api.token')->group(function () {
         Route::get('members/{member_id}', 'App\Http\Controllers\User\UserMemberController@show');
         Route::put('members/{member_id}', 'App\Http\Controllers\User\UserMemberController@update');
         Route::delete('members/{member_id}', 'App\Http\Controllers\User\UserMemberController@destroy');
+
+        // Member Addresses (Specific addresses for each member)
+        Route::get('members/{member_id}/addresses', 'App\Http\Controllers\User\MemberAddressController@index');
+        Route::post('members/{member_id}/addresses', 'App\Http\Controllers\User\MemberAddressController@store');
+        Route::get('members/{member_id}/addresses/{address_id}', 'App\Http\Controllers\User\MemberAddressController@show');
+        Route::put('members/{member_id}/addresses/{address_id}', 'App\Http\Controllers\User\MemberAddressController@update');
+        Route::delete('members/{member_id}/addresses/{address_id}', 'App\Http\Controllers\User\MemberAddressController@destroy');
     });
 
     // Services
@@ -132,7 +147,17 @@ Route::middleware('verify.api.token')->group(function () {
     // Coupons
     Route::prefix('coupons')->group(function () {
         Route::get('/', 'App\Http\Controllers\Coupon\CouponController@index');
+        Route::get('view', 'App\Http\Controllers\Coupon\CouponController@myCoupons');
         Route::post('validate', 'App\Http\Controllers\Coupon\CouponController@validate');
+    });
+
+    // Chat System
+    Route::prefix('chats')->group(function () {
+        Route::get('/', 'App\Http\Controllers\Chat\ChatController@index');
+        Route::post('create-or-get', 'App\Http\Controllers\Chat\ChatController@createOrGet');
+        Route::get('unread-count', 'App\Http\Controllers\Chat\ChatController@unreadCount');
+        Route::get('{chat_id}/messages', 'App\Http\Controllers\Chat\ChatController@getMessages');
+        Route::post('{chat_id}/messages', 'App\Http\Controllers\Chat\ChatController@sendMessage');
     });
 
     // Maids/Service Providers
@@ -191,6 +216,7 @@ Route::middleware('verify.partner.token')->group(function () {
     // Partner Profile
     Route::prefix('partner')->group(function () {
         Route::get('profile', 'App\Http\Controllers\Partner\PartnerProfileController@getProfile');
+        Route::get('profile/overview', 'App\Http\Controllers\Partner\PartnerProfileController@getProfileOverview');
         Route::put('profile', 'App\Http\Controllers\Partner\PartnerProfileController@updateProfile');
         Route::post('profile/photo', 'App\Http\Controllers\Partner\PartnerProfileController@uploadPhoto');
         
@@ -201,9 +227,30 @@ Route::middleware('verify.partner.token')->group(function () {
         Route::post('professional-details/other-proof', 'App\Http\Controllers\Partner\PartnerProfessionalController@uploadOtherProof');
         Route::put('professional-details/emergency-contact', 'App\Http\Controllers\Partner\PartnerProfessionalController@updateEmergencyContact');
         Route::get('verification-status', 'App\Http\Controllers\Partner\PartnerProfessionalController@getVerificationStatus');
+        Route::post('submit-profile', 'App\Http\Controllers\Partner\PartnerProfessionalController@submitProfile');
+
+        // Services list (for onboarding — "What services you like to choose?")
+        Route::get('services', 'App\Http\Controllers\Service\ServiceController@index');
+
+        // Service Preferences — toggle on/off per partner
+        Route::get('service-preferences', 'App\Http\Controllers\Partner\PartnerProfileController@getServicePreferences');
+        Route::put('service-preferences', 'App\Http\Controllers\Partner\PartnerProfileController@updateServicePreferences');
+
+        // Bank Account Details
+        Route::get('bank-account', 'App\Http\Controllers\Partner\PartnerProfileController@getBankDetails');
+        Route::put('bank-account', 'App\Http\Controllers\Partner\PartnerProfileController@updateBankDetails');
+
+        // Help & Support
+        Route::get('help-support', 'App\Http\Controllers\Partner\PartnerSupportController@getHelpSupport');
+
+        // Support Chat (Support Assistant)
+        Route::get('support/chat', 'App\Http\Controllers\Partner\PartnerSupportController@getChatMessages');
+        Route::post('support/chat', 'App\Http\Controllers\Partner\PartnerSupportController@sendMessage');
         
         // Dashboard/Homepage
         Route::get('dashboard', 'App\Http\Controllers\Partner\PartnerDashboardController@getDashboard');
+        Route::get('earnings', 'App\Http\Controllers\Partner\PartnerDashboardController@getEarningsOverview');
+        Route::get('earnings/recent-payments', 'App\Http\Controllers\Partner\PartnerDashboardController@getRecentPayments');
         Route::get('job-requests', 'App\Http\Controllers\Partner\PartnerDashboardController@getJobRequests');
         Route::get('upcoming-jobs', 'App\Http\Controllers\Partner\PartnerDashboardController@getUpcomingJobs');
         Route::post('job-requests/{booking_id}/accept', 'App\Http\Controllers\Partner\PartnerDashboardController@acceptJobRequest');
@@ -214,10 +261,22 @@ Route::middleware('verify.partner.token')->group(function () {
         Route::put('location', 'App\Http\Controllers\Partner\PartnerBookingController@updateLocation');
         Route::get('bookings/nearby', 'App\Http\Controllers\Partner\PartnerBookingController@nearbyJobs');
         Route::get('bookings/my-jobs', 'App\Http\Controllers\Partner\PartnerBookingController@myJobs');
+        Route::get('bookings/{booking_id}/invoice', 'App\Http\Controllers\Partner\PartnerBookingController@invoiceDownload');
         Route::get('bookings/{booking_id}', 'App\Http\Controllers\Partner\PartnerBookingController@show');
         Route::post('bookings/{booking_id}/accept', 'App\Http\Controllers\Partner\PartnerBookingController@accept');
         Route::post('bookings/{booking_id}/reject', 'App\Http\Controllers\Partner\PartnerBookingController@reject');
         Route::post('bookings/{booking_id}/verify-pin', 'App\Http\Controllers\Partner\PartnerBookingController@verifyPin');
         Route::post('bookings/{booking_id}/complete', 'App\Http\Controllers\Partner\PartnerBookingController@complete');
+
+        // Chat System
+        Route::prefix('chats')->group(function () {
+            Route::get('/', 'App\Http\Controllers\Chat\ChatController@indexForPartner');
+            Route::get('unread-count', 'App\Http\Controllers\Chat\ChatController@unreadCountForPartner');
+            Route::get('{chat_id}/messages', 'App\Http\Controllers\Chat\ChatController@getMessagesForPartner');
+            Route::post('{chat_id}/messages', 'App\Http\Controllers\Chat\ChatController@sendMessageForPartner');
+        });
     });
 });
+
+// Admin Routes
+require __DIR__ . '/admin.php';

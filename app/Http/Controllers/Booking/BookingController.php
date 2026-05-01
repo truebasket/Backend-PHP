@@ -161,6 +161,7 @@ class BookingController extends Controller
             'selected_days' => 'required|array|min:1',
             'selected_days.*' => 'string|in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday',
             'time_slot' => 'required|string|max:20',
+            'scheduled_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date|before_or_equal:end_date',
             'start_date' => 'required|date_format:Y-m-d|after:today',
             'end_date' => 'required|date_format:Y-m-d|after:start_date',
             'duration' => 'required|string|max:20',
@@ -203,6 +204,7 @@ class BookingController extends Controller
             'subtotal' => $validated['subtotal_per_visit'],
             'gst' => $validated['gst_per_visit'],
             'total' => $validated['total_per_visit'],
+            'scheduled_date' => $validated['scheduled_date'] ?? null,
             'selected_days' => $validated['selected_days'],
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
@@ -464,6 +466,8 @@ class BookingController extends Controller
                     'id'         => $booking->partner->id,
                     'name'       => $booking->partner->name,
                     'photo_url'  => $booking->partner->photo_url,
+                    'image_url'  => $booking->partner->photo_url,
+                    'image'      => $booking->partner->photo_url,
                     'rating'     => $booking->partner->rating,
                     'experience' => $booking->partner->experience,
                 ] : null,
@@ -712,17 +716,22 @@ class BookingController extends Controller
 
         // Partner info (null if not yet assigned)
         $partner = $booking->partner;
+        $startPin = in_array($booking->status, ['accepted', 'in_progress']) ? $booking->start_pin : null;
 
         return [
             'id'            => $booking->id,
             'booking_type'  => $booking->booking_type,   // instant | scheduled | recurring
             'status'        => $booking->status,
             'status_label'  => $statusLabel,             // Ongoing | Completed | Cancelled
+            'start_pin'     => $startPin,
+            'work_otp'      => $startPin,
             'is_rated'      => !is_null($booking->partner_rating),
             'partner'       => $partner ? [
                 'id'        => $partner->id,
                 'name'      => $partner->name,
                 'photo_url' => $partner->photo_url,
+                'image_url' => $partner->photo_url,
+                'image'     => $partner->photo_url,
                 'rating'    => $partner->rating,
                 'experience' => $partner->experience,
                 'total_jobs' => $partner->total_jobs,

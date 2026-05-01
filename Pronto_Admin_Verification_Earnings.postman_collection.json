@@ -1,0 +1,231 @@
+{
+  "info": {
+    "name": "Pronto Admin Verification & Partner Earnings APIs",
+    "description": "Dedicated collection for new admin APIs: partner verification queue/details and partner earnings.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "admin_token",
+      "value": "admin_replace_with_token"
+    },
+    {
+      "key": "maid_id",
+      "value": "1"
+    },
+    {
+      "key": "date_from",
+      "value": "2026-03-01"
+    },
+    {
+      "key": "date_to",
+      "value": "2026-03-31"
+    }
+  ],
+  "item": [
+    {
+      "name": "Verification Queue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/admin/maids/verifications?search=&status=pending&page=1",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "admin",
+            "maids",
+            "verifications"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": ""
+            },
+            {
+              "key": "status",
+              "value": "pending"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Verification Details (Single Partner)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/admin/maids/{{maid_id}}/verification",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "admin",
+            "maids",
+            "{{maid_id}}",
+            "verification"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Verify Partner Documents",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"document_type\": \"all\",\n  \"verified\": true,\n  \"notes\": \"All documents reviewed and approved\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/admin/maids/{{maid_id}}/verify-documents",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "admin",
+            "maids",
+            "{{maid_id}}",
+            "verify-documents"
+          ]
+        }
+      }
+    },
+    {
+      "name": "All Partner Earnings",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/admin/maids/earnings?date_from={{date_from}}&date_to={{date_to}}&search=&status=active&sort_by=total_earnings&sort_dir=desc&page=1",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "admin",
+            "maids",
+            "earnings"
+          ],
+          "query": [
+            {
+              "key": "date_from",
+              "value": "{{date_from}}"
+            },
+            {
+              "key": "date_to",
+              "value": "{{date_to}}"
+            },
+            {
+              "key": "search",
+              "value": ""
+            },
+            {
+              "key": "status",
+              "value": "active"
+            },
+            {
+              "key": "sort_by",
+              "value": "total_earnings"
+            },
+            {
+              "key": "sort_dir",
+              "value": "desc"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Single Partner Earnings",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/admin/maids/{{maid_id}}/earnings?date_from={{date_from}}&date_to={{date_to}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "admin",
+            "maids",
+            "{{maid_id}}",
+            "earnings"
+          ],
+          "query": [
+            {
+              "key": "date_from",
+              "value": "{{date_from}}"
+            },
+            {
+              "key": "date_to",
+              "value": "{{date_to}}"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,427 @@
+{
+  "info": {
+    "_postman_id": "member-addresses-api-collection",
+    "name": "Pronto - Member Addresses API",
+    "description": "Complete Member Addresses API for Booking for Someone Else\n\nAll 5 endpoints with request bodies and tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1️⃣ LIST ALL MEMBER ADDRESSES",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response has data array\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('data');",
+              "    pm.expect(jsonData.data).to.be.an('array');",
+              "});",
+              "",
+              "pm.test(\"Success is true\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.success).to.equal(true);",
+              "});",
+              "",
+              "pm.test(\"Response has count\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('count');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses"
+          ]
+        },
+        "description": "Get all addresses for a specific member\n\n**Response includes:**\n- id, user_member_id\n- label (Home/Office/Other)\n- All address fields\n- is_default status\n- timestamps"
+      },
+      "response": []
+    },
+    {
+      "name": "2️⃣ GET SINGLE ADDRESS (For Edit)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Data has address details\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.data).to.have.property('label');",
+              "    pm.expect(jsonData.data).to.have.property('city');",
+              "    pm.expect(jsonData.data).to.have.property('apartment');",
+              "});",
+              "",
+              "// Save address_id for next requests",
+              "pm.environment.set(\"address_id\", pm.response.json().data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses/{{address_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses",
+            "{{address_id}}"
+          ]
+        },
+        "description": "Get a specific address for pre-filling edit form\n\nUse this to fetch current address data before showing edit dialog"
+      },
+      "response": []
+    },
+    {
+      "name": "3️⃣ CREATE NEW ADDRESS",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Address created successfully\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.success).to.equal(true);",
+              "    pm.expect(jsonData.message).to.include(\"created\");",
+              "});",
+              "",
+              "pm.test(\"Response has new address ID\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.data).to.have.property('id');",
+              "    // Save created address ID",
+              "    pm.environment.set(\"created_address_id\", jsonData.data.id);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Home\",\n  \"apartment\": \"201\",\n  \"floor\": \"2\",\n  \"building_name\": \"Green Heights\",\n  \"area\": \"Bandra\",\n  \"locality\": \"Mumbai East\",\n  \"city\": \"Mumbai\",\n  \"state\": \"Maharashtra\",\n  \"postal_code\": \"400050\",\n  \"latitude\": 19.0596,\n  \"longitude\": 72.8295,\n  \"is_default\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses"
+          ]
+        },
+        "description": "Create a new address for a member\n\n**Required fields:**\n- label (Home/Office/Other)\n- city\n- state\n\n**Optional fields:**\n- apartment\n- floor\n- building_name\n- area\n- locality\n- postal_code\n- latitude/longitude (for maps)\n- is_default"
+      },
+      "response": []
+    },
+    {
+      "name": "3️⃣B CREATE ADDRESS (Minimal)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Office\",\n  \"city\": \"Pune\",\n  \"state\": \"Maharashtra\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses"
+          ]
+        },
+        "description": "Create with only required fields"
+      },
+      "response": []
+    },
+    {
+      "name": "4️⃣ UPDATE ADDRESS",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Address updated successfully\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.success).to.equal(true);",
+              "    pm.expect(jsonData.message).to.include(\"updated\");",
+              "});",
+              "",
+              "pm.test(\"Updated data reflects changes\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.data.apartment).to.equal(\"Suite 502\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"apartment\": \"Suite 502\",\n  \"floor\": \"5\",\n  \"label\": \"Office\",\n  \"is_default\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses/{{address_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses",
+            "{{address_id}}"
+          ]
+        },
+        "description": "Update an existing address\n\n**All fields are optional for updates**\n\nSend only the fields you want to change\n\nNote: If setting is_default=true, all other addresses for this member will auto-set is_default=false"
+      },
+      "response": []
+    },
+    {
+      "name": "4️⃣B UPDATE (Set as Default)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_default\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses/{{address_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses",
+            "{{address_id}}"
+          ]
+        },
+        "description": "Set this address as default (unsets others automatically)"
+      },
+      "response": []
+    },
+    {
+      "name": "5️⃣ DELETE ADDRESS",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Address deleted successfully\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.success).to.equal(true);",
+              "    pm.expect(jsonData.message).to.include(\"deleted\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": ""
+        },
+        "url": {
+          "raw": "{{base_url}}/user/members/{{member_id}}/addresses/{{address_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user",
+            "members",
+            "{{member_id}}",
+            "addresses",
+            "{{address_id}}"
+          ]
+        },
+        "description": "Delete an address for a member\n\n**Note:** No request body needed"
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "YOUR_API_TOKEN_HERE",
+      "type": "string"
+    },
+    {
+      "key": "member_id",
+      "value": "5",
+      "type": "string"
+    },
+    {
+      "key": "address_id",
+      "value": "1",
+      "type": "string"
+    }
+  ]
+}

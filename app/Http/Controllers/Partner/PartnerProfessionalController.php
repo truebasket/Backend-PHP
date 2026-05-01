@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Partner;
 use App\Models\Partner;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Validation\ValidationException;
 
 class PartnerProfessionalController extends Controller
 {
@@ -101,10 +102,18 @@ class PartnerProfessionalController extends Controller
      */
     public function uploadOtherProof(Request $request)
     {
-        $validated = $request->validate([
-            'other_proof' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120', // 5MB
-            'other_proof_type' => 'required|in:utility_bill,bank_statement'
-        ]);
+        try {
+            $validated = $request->validate([
+                'other_proof' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120', // 5MB
+                'other_proof_type' => 'required|in:utility_bill,bank_statement'
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors(),
+            ], 422);
+        }
 
         $partner = $request->partner();
 
@@ -131,13 +140,55 @@ class PartnerProfessionalController extends Controller
     }
 
     /**
+     * Submit partner profile for admin review
+     * Called when partner taps "Next" on the Verification screen
+     */
+    public function submitProfile(Request $request)
+    {
+        $partner = $request->partner();
+
+        // Check that at least the basic profile is filled
+        if (empty($partner->name) || empty($partner->phone)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please complete your basic profile before submitting'
+            ], 422);
+        }
+
+        $partner->update([
+            'profile_submitted'    => true,
+            'profile_submitted_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile submitted successfully',
+            'data' => [
+                'profile_submitted'          => true,
+                'profile_submitted_at'       => $partner->profile_submitted_at->format('Y-m-d H:i:s'),
+                'verification_status'        => 'pending',
+                'message'                    => 'Your Profile is under review. Verification takes 12-24 hours.',
+            ]
+        ], 200);
+    }
+
+    /**
      * Update emergency contact
      */
     public function updateEmergencyContact(Request $request)
     {
-        $validated = $request->validate([
-            'emergency_contact' => 'required|string|regex:/^[0-9]{10}$/'
-        ]);
+        try {
+            $validated = $request->validate([
+                // Accept optional leading + and 10-15 digits (international numbers)
+                'emergency_contact' => ['required','string','regex:/^\+?[0-9]{10,15}$/'],
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors(),
+            ], 422);
+        }
 
         $partner = $request->partner();
         $partner->update([
@@ -154,33 +205,109 @@ class PartnerProfessionalController extends Controller
     }
 
     /**
-     * Get verification status
+     * Get verification status — powers the "Check Status" / Verification Status page
+     * Returns a detailed checklist matching the Figma verification screen
      */
     public function getVerificationStatus(Request $request)
     {
         $partner = $request->partner();
 
-        $isProfessionalComplete = !empty($partner->experience) &&
-                                  !empty($partner->available_days) &&
-                                  !empty($partner->preferred_time_slots) &&
-                                  !empty($partner->preferred_working_area);
+        $isProfileSubmitted = (bool) $partner->profile_submitted;
 
-        $isIdVerified = !empty($partner->id_proof_path) &&
-                        !empty($partner->other_proof_path) &&
-                        !empty($partner->emergency_contact);
+        // Derive individual checklist item statuses
+        // Identity Proof (Aadhar / Voter ID / Passport)
+        if ($partner->is_id_verified) {
+            $identityStatus = 'verified';
+        } elseif (!empty($partner->id_proof_path) && $isProfileSubmitted) {
+            $identityStatus = 'under_review';
+        } else {
+            $identityStatus = 'pending';
+        }
+
+        // Address Proof (utility bill / bank statement)
+        // admin sets is_id_verified when both docs cleared; until then derive from upload
+        if ($partner->is_id_verified) {
+            $addressStatus = 'verified';
+        } elseif (!empty($partner->other_proof_path) && $isProfileSubmitted) {
+            $addressStatus = 'under_review';
+        } else {
+            $addressStatus = 'pending';
+        }
+
+        // Background Check is always a manual step done by admin
+        $backgroundStatus = $partner->is_verified ? 'verified' : 'pending';
+
+        // Bank Account Details
+        $bankStatus = !empty($partner->bank_account_number) ? 'filled' : 'pending';
+
+        $overallStatus = $partner->is_verified
+            ? 'verified'
+            : ($isProfileSubmitted ? 'pending' : 'incomplete');
 
         return response()->json([
             'success' => true,
             'data' => [
-                'profile_complete' => !empty($partner->name) && !empty($partner->gender) && !empty($partner->age),
-                'professional_details_complete' => $isProfessionalComplete,
-                'documents_uploaded' => [
-                    'id_proof' => !empty($partner->id_proof_path),
-                    'other_proof' => !empty($partner->other_proof_path),
-                    'emergency_contact' => !empty($partner->emergency_contact)
+                'overall_status'              => $overallStatus,
+                'is_verified'                 => (bool) $partner->is_verified,
+                'profile_submitted'           => $isProfileSubmitted,
+                'profile_submitted_at'        => $partner->profile_submitted_at?->format('Y-m-d H:i:s'),
+                'is_ready_to_accept_bookings' => $partner->is_professional_complete && $partner->is_verified,
+
+                // Header info for the Verification Status screen
+                'header' => $partner->is_verified
+                    ? [
+                        'title'                => 'Verification Complete',
+                        'subtitle'             => null,
+                        'estimated_completion' => null,
+                        'description'          => 'Your account is verified. You can now accept bookings.',
+                    ]
+                    : [
+                        'title'                => 'Verification in Progress',
+                        'subtitle'             => 'Estimated completion: 24-48 hours',
+                        'estimated_completion' => '24-48 hours',
+                        'description'          => 'Our team is carefully reviewing your documents to ensure the highest safety standards for our community.',
+                    ],
+
+                // Checklist items for the Figma verification checklist UI
+                'checklist' => [
+                    [
+                        'key'         => 'identity_proof',
+                        'label'       => 'Identity Proof (Aadhar/Voter ID)',
+                        'status'      => $identityStatus,   // verified | under_review | pending
+                        'uploaded'    => !empty($partner->id_proof_path),
+                        'doc_type'    => $partner->id_proof_type,
+                    ],
+                    [
+                        'key'         => 'address_proof',
+                        'label'       => 'Address Proof',
+                        'status'      => $addressStatus,
+                        'uploaded'    => !empty($partner->other_proof_path),
+                        'doc_type'    => $partner->other_proof_type,
+                    ],
+                    [
+                        'key'         => 'background_check',
+                        'label'       => 'Background Check',
+                        'status'      => $backgroundStatus,
+                        'uploaded'    => false,
+                        'doc_type'    => null,
+                    ],
+                    [
+                        'key'         => 'bank_account',
+                        'label'       => 'Bank Account Details',
+                        'status'      => $bankStatus,   // filled | pending
+                        'uploaded'    => !empty($partner->bank_account_number),
+                        'action_api'  => '/api/partner/bank-account',
+                        'method'      => 'PUT',
+                    ],
                 ],
-                'overall_verification_status' => $isIdVerified ? 'Verified' : 'Pending',
-                'is_ready_to_accept_bookings' => $partner->is_professional_complete && $isIdVerified
+
+                // Banner shown on dashboard / pending screen
+                'banner' => $partner->is_verified
+                    ? null
+                    : ($isProfileSubmitted
+                        ? ['type' => 'warning', 'title' => 'Verification Pending', 'message' => 'Our team is reviewing your documents. It usually takes 12-24 hours.']
+                        : ['type' => 'info',    'title' => 'Complete Your Profile', 'message' => 'Please fill in all required details and submit your profile.']
+                    ),
             ]
         ]);
     }

@@ -8,6 +8,8 @@ class Partner extends Model
 {
     protected $fillable = [
         'phone',
+        'email',
+        'password',
         'name',
         'gender',
         'age',
@@ -24,6 +26,8 @@ class Partner extends Model
         'otp_expires_at',
         'api_token',
         'api_token_created_at',
+        'password_reset_otp',
+        'password_reset_otp_expires_at',
         'experience',
         'available_days',
         'preferred_time_slots',
@@ -36,7 +40,15 @@ class Partner extends Model
         'other_proof_type',
         'emergency_contact',
         'is_id_verified',
-        'is_professional_complete'
+        'is_professional_complete',
+        'profile_submitted',
+        'profile_submitted_at',
+        'is_available', 'current_latitude', 'current_longitude', 'location_updated_at', 'lock_location',
+        'bank_account_holder_name',
+        'bank_name',
+        'bank_account_number',
+        'bank_ifsc_code',
+        'bank_branch_name',
     ];
 
     protected $casts = [
@@ -49,11 +61,14 @@ class Partner extends Model
         'is_active' => 'boolean',
         'otp_expires_at' => 'datetime',
         'api_token_created_at' => 'datetime',
+        'password_reset_otp_expires_at' => 'datetime',
         'services' => 'array',
         'available_days' => 'array',
         'preferred_time_slots' => 'array',
         'is_id_verified' => 'boolean',
         'is_professional_complete' => 'boolean',
+        'profile_submitted' => 'boolean',
+        'profile_submitted_at' => 'datetime',
         'is_available' => 'boolean',
         'current_latitude' => 'float',
         'current_longitude' => 'float',
@@ -62,7 +77,9 @@ class Partner extends Model
 
     protected $hidden = [
         'otp',
-        'api_token'
+        'api_token',
+        'password',
+        'password_reset_otp',
     ];
 
     public function bookings()

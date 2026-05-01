@@ -25,4 +25,12 @@ class UserMember extends Model
     {
         return $this->hasMany(Booking::class, 'booked_for_member_id');
     }
+
+    /**
+     * Get all addresses for this member
+     */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(MemberAddress::class, 'user_member_id');
+    }
 }

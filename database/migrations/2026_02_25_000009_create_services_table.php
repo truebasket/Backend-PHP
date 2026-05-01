@@ -17,8 +17,15 @@ return new class extends Migration
             $table->decimal('rating', 3, 2)->default(4.5);
             $table->integer('reviews_count')->default(0);
             $table->integer('duration')->nullable(); // in minutes
+            $table->integer('duration_min')->default(30);
+            $table->integer('duration_max')->default(360);
+            $table->integer('duration_step')->default(30);
+            $table->string('duration_unit')->default('Minutes');
             $table->string('image_url')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->json('includes')->nullable();
+            $table->json('does_not_include')->nullable();
+            $table->json('how_its_done')->nullable();
             $table->timestamps();
         });
     }

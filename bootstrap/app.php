@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'verify.api.token' => \App\Http\Middleware\VerifyApiToken::class,
             'verify.partner.token' => \App\Http\Middleware\VerifyPartnerToken::class,
+            'verify.user_or_partner.token' => \App\Http\Middleware\VerifyUserOrPartnerToken::class,
             'AdminTokenAuth' => \App\Http\Middleware\AdminTokenAuth::class,
         ]);
     })

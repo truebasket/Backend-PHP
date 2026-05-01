@@ -25,14 +25,34 @@ class ServiceController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $services->items(),
+            'data' => $services->map(function ($s) use ($request) {
+                $image = $this->buildImagePayload($request, $s->image_url);
+
+                return [
+                    'id'            => $s->id,
+                    'name'          => $s->name,
+                    'category'      => $s->category,
+                    'description'   => $s->description,
+                    'price'         => $s->price,
+                    'rating'        => $s->rating ?? 0,
+                    'reviews_count' => $s->reviews_count ?? 0,
+                    'duration'      => $s->duration ?? 60,
+                    'duration_min'  => $s->duration_min ?? 30,
+                    'duration_max'  => $s->duration_max ?? 360,
+                    'duration_step' => $s->duration_step ?? 30,
+                    'duration_unit' => $s->duration_unit ?? 'Minutes',
+                    'image_url'     => $image['image_url'],
+                    'image'         => $image['image'],
+                    'is_active'     => $s->is_active,
+                ];
+            }),
             'pagination' => [
-                'from' => $services->firstItem(),
-                'to' => $services->lastItem(),
-                'total' => $services->total(),
-                'per_page' => $services->perPage(),
+                'from'         => $services->firstItem(),
+                'to'           => $services->lastItem(),
+                'total'        => $services->total(),
+                'per_page'     => $services->perPage(),
                 'current_page' => $services->currentPage(),
-                'last_page' => $services->lastPage()
+                'last_page'    => $services->lastPage()
             ]
         ], 200);
     }
@@ -48,46 +68,49 @@ class ServiceController extends Controller
             ], 404);
         }
 
+        $min  = $service->duration_min  ?? 30;
+        $max  = $service->duration_max  ?? 360;
+        $step = $service->duration_step ?? 30;
+        $unit = $service->duration_unit ?? 'Minutes';
+        $base = $service->duration      ?? 60;
+
+        // Build duration options dynamically from min/max/step
+        $durations = [];
+        for ($d = $min; $d <= $max; $d += $step) {
+            $multiplier  = $d / $base;
+            $durations[] = [
+                'duration'         => $d >= 60 ? ($d / 60) . ' hr' : $d . ' min',
+                'duration_minutes' => $d,
+                'price'            => round($service->price * $multiplier, 2),
+            ];
+        }
+
+        $image = $this->buildImagePayload(request(), $service->image_url);
+
         return response()->json([
             'success' => true,
             'data' => [
-                'id' => $service->id,
-                'name' => $service->name,
-                'category' => $service->category,
-                'description' => $service->description ?? null,
-                'price' => $service->price,
-                'rating' => $service->rating ?? 0,
-                'reviews_count' => $service->reviews_count ?? 0,
-                'duration' => $service->duration ?? 60,
-                'image_url' => $service->image_url ?? null,
-                'is_active' => $service->is_active,
-                'includes' => $service->includes ?? [],
+                'id'               => $service->id,
+                'name'             => $service->name,
+                'category'         => $service->category,
+                'description'      => $service->description ?? null,
+                'price'            => $service->price,
+                'rating'           => $service->rating ?? 0,
+                'reviews_count'    => $service->reviews_count ?? 0,
+                'duration'         => $base,
+                'duration_min'     => $min,
+                'duration_max'     => $max,
+                'duration_step'    => $step,
+                'duration_unit'    => $unit,
+                'image_url'        => $image['image_url'],
+                'image'            => $image['image'],
+                'is_active'        => $service->is_active,
+                'includes'         => $service->includes ?? [],
                 'does_not_include' => $service->does_not_include ?? [],
-                'how_its_done' => $service->how_its_done ?? [],
-                'durations' => [
-                    [
-                        'duration' => '0.5 hr',
-                        'duration_minutes' => 30,
-                        'price' => round($service->price * 0.5, 2)
-                    ],
-                    [
-                        'duration' => '1 hr',
-                        'duration_minutes' => 60,
-                        'price' => $service->price
-                    ],
-                    [
-                        'duration' => '1.5 hr',
-                        'duration_minutes' => 90,
-                        'price' => round($service->price * 1.5, 2)
-                    ],
-                    [
-                        'duration' => '2 hr',
-                        'duration_minutes' => 120,
-                        'price' => round($service->price * 2, 2)
-                    ]
-                ],
-                'created_at' => $service->created_at,
-                'updated_at' => $service->updated_at
+                'how_its_done'     => $service->how_its_done ?? [],
+                'durations'        => $durations,
+                'created_at'       => $service->created_at,
+                'updated_at'       => $service->updated_at
             ]
         ], 200);
     }
@@ -109,39 +132,87 @@ class ServiceController extends Controller
             ], 404);
         }
 
+        $min  = $service->duration_min  ?? 30;
+        $max  = $service->duration_max  ?? 360;
+        $step = $service->duration_step ?? 30;
+        $unit = $service->duration_unit ?? 'Minutes';
+        $base = $service->duration      ?? 60;
+
+        $durations = [];
+        for ($d = $min; $d <= $max; $d += $step) {
+            $multiplier  = $d / $base;
+            $durations[] = [
+                'duration'         => $d >= 60 ? ($d / 60) . ' hr' : $d . ' min',
+                'duration_minutes' => $d,
+                'price'            => round($service->price * $multiplier, 2),
+            ];
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
-                'service_id' => $service->id,
-                'service_name' => $service->name,
-                'base_price' => $service->price,
-                'durations' => [
-                    [
-                        'duration' => '0.5 hr',
-                        'duration_minutes' => 30,
-                        'price' => round($service->price * 0.5, 2),
-                        'price_discount' => round($service->price * 0.5, 2)
-                    ],
-                    [
-                        'duration' => '1 hr',
-                        'duration_minutes' => 60,
-                        'price' => $service->price,
-                        'price_discount' => $service->price
-                    ],
-                    [
-                        'duration' => '1.5 hr',
-                        'duration_minutes' => 90,
-                        'price' => round($service->price * 1.5, 2),
-                        'price_discount' => round($service->price * 1.4, 2) // 7% discount
-                    ],
-                    [
-                        'duration' => '2 hr',
-                        'duration_minutes' => 120,
-                        'price' => round($service->price * 2, 2),
-                        'price_discount' => round($service->price * 1.8, 2) // 10% discount
-                    ]
-                ]
+                'service_id'    => $service->id,
+                'service_name'  => $service->name,
+                'base_price'    => $service->price,
+                'base_duration' => $base,
+                'duration_min'  => $min,
+                'duration_max'  => $max,
+                'duration_step' => $step,
+                'duration_unit' => $unit,
+                'durations'     => $durations,
             ]
         ], 200);
+    }
+
+    private function normalizeServiceImagePath(?string $imageUrl): ?string
+    {
+        if (empty($imageUrl)) {
+            return null;
+        }
+
+        $value = trim($imageUrl);
+
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            $path = parse_url($value, PHP_URL_PATH);
+            $value = is_string($path) ? $path : $value;
+        }
+
+        $value = ltrim($value, '/');
+
+        if (str_starts_with($value, 'storage/')) {
+            return $value;
+        }
+
+        if (str_starts_with($value, 'services/')) {
+            return 'storage/' . $value;
+        }
+
+        return $value;
+    }
+
+    private function buildImagePayload(Request $request, ?string $imageUrl): array
+    {
+        $normalized = $this->normalizeServiceImagePath($imageUrl);
+
+        if (empty($normalized)) {
+            return [
+                'image_url' => null,
+                'image' => null,
+            ];
+        }
+
+        if (str_starts_with($normalized, 'http://') || str_starts_with($normalized, 'https://')) {
+            return [
+                'image_url' => $normalized,
+                'image' => $normalized,
+            ];
+        }
+
+        $absolute = rtrim($request->getSchemeAndHttpHost(), '/') . '/' . ltrim($normalized, '/');
+
+        return [
+            'image_url' => $normalized,
+            'image' => $absolute,
+        ];
     }
 }

@@ -225,6 +225,8 @@ class PaymentController extends Controller
                 'partner' => $booking->partner ? [
                     'name'      => $booking->partner->name,
                     'photo_url' => $booking->partner->photo_url,
+                    'image_url' => $booking->partner->photo_url,
+                    'image'     => $booking->partner->photo_url,
                     'rating'    => $booking->partner->rating,
                 ] : null,
             ],

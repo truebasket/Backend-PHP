@@ -48,6 +48,9 @@ class VerifyApiToken
             return $user;
         });
 
+        // Set user in auth guard
+        auth()->setUser($user);
+
         return $next($request);
     }
 }

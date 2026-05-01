@@ -19,6 +19,7 @@ class UserController extends Controller
     {
         try {
             $user = $request->user();
+            $image = $this->buildImagePayload($request, $user->photo_url ?? null);
 
             return response()->json([
                 'success' => true,
@@ -27,7 +28,10 @@ class UserController extends Controller
                     'name' => $user->name,
                     'phone' => $user->phone,
                     'email' => $user->email,
+                    'status' => 'user',
                     'photo_url' => $user->photo_url ?? null,
+                    'image_url' => $image['image_url'],
+                    'image' => $image['image'],
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at
                 ]
@@ -54,6 +58,7 @@ class UserController extends Controller
                 'name' => 'nullable|string|max:255',
                 'email' => 'nullable|email|max:255|unique:users,email,' . $request->user()->id,
                 'phone' => 'nullable|string|min:10|max:15|unique:users,phone,' . $request->user()->id,
+                'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
             ]);
 
             $user = $request->user();
@@ -69,7 +74,19 @@ class UserController extends Controller
                 $user->phone = $validated['phone'];
             }
 
+            // Supports multipart/form-data with optional photo file.
+            if ($request->hasFile('photo')) {
+                if ($user->photo_path && Storage::disk('public')->exists($user->photo_path)) {
+                    Storage::disk('public')->delete($user->photo_path);
+                }
+
+                $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'public');
+                $user->photo_path = $photoPath;
+                $user->photo_url = Storage::url($photoPath);
+            }
+
             $user->save();
+            $image = $this->buildImagePayload($request, $user->photo_url ?? null);
 
             return response()->json([
                 'success' => true,
@@ -79,7 +96,10 @@ class UserController extends Controller
                     'name' => $user->name,
                     'phone' => $user->phone,
                     'email' => $user->email,
+                    'status' => 'user',
                     'photo_url' => $user->photo_url ?? null,
+                    'image_url' => $image['image_url'],
+                    'image' => $image['image'],
                     'updated_at' => $user->updated_at
                 ]
             ], 200);
@@ -114,8 +134,8 @@ class UserController extends Controller
             $user = $request->user();
 
             // Delete old photo if exists
-            if ($user->photo_path && Storage::exists($user->photo_path)) {
-                Storage::delete($user->photo_path);
+            if ($user->photo_path && Storage::disk('public')->exists($user->photo_path)) {
+                Storage::disk('public')->delete($user->photo_path);
             }
 
             // Store new photo
@@ -126,13 +146,16 @@ class UserController extends Controller
             $user->photo_path = $photoPath;
             $user->photo_url = $photoUrl;
             $user->save();
+            $image = $this->buildImagePayload($request, $photoUrl);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Profile photo uploaded successfully',
                 'data' => [
                     'photo_url' => $photoUrl,
-                    'photo_path' => $photoPath
+                    'photo_path' => $photoPath,
+                    'image_url' => $image['image_url'],
+                    'image' => $image['image'],
                 ]
             ], 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -148,5 +171,55 @@ class UserController extends Controller
                 'message' => 'Error uploading photo'
             ], 500);
         }
+    }
+
+    private function normalizeImagePath(?string $value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+
+        $path = trim($value);
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            $urlPath = parse_url($path, PHP_URL_PATH);
+            $path = is_string($urlPath) ? $urlPath : $path;
+        }
+
+        $path = ltrim($path, '/');
+
+        if (str_starts_with($path, 'storage/')) {
+            return $path;
+        }
+
+        if (str_starts_with($path, 'profile_photos/')) {
+            return 'storage/' . $path;
+        }
+
+        return $path;
+    }
+
+    private function buildImagePayload(Request $request, ?string $value): array
+    {
+        $normalized = $this->normalizeImagePath($value);
+
+        if (empty($normalized)) {
+            return [
+                'image_url' => null,
+                'image' => null,
+            ];
+        }
+
+        if (str_starts_with($normalized, 'http://') || str_starts_with($normalized, 'https://')) {
+            return [
+                'image_url' => $normalized,
+                'image' => $normalized,
+            ];
+        }
+
+        return [
+            'image_url' => $normalized,
+            'image' => rtrim($request->getSchemeAndHttpHost(), '/') . '/' . ltrim($normalized, '/'),
+        ];
     }
 }

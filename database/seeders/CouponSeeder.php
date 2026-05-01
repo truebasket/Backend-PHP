@@ -11,6 +11,24 @@ class CouponSeeder extends Seeder
     {
         $coupons = [
             [
+                'code' => 'PRONTO10',
+                'title' => 'Get Flat 10% off upto ₹200',
+                'subtitle' => 'on all service bookings',
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'max_discount' => 200,
+                'min_order_amount' => 0,
+                'terms' => [
+                    'Applicable to all users',
+                    'No minimum order amount required'
+                ],
+                'first_time_only' => false,
+                'is_active' => true,
+                'expires_at' => null,
+                'usage_limit' => null,
+                'usage_count' => 0,
+            ],
+            [
                 'code' => 'HELLO',
                 'title' => 'Get Flat 75% off upto ₹50',
                 'subtitle' => 'on your first transaction',
@@ -77,7 +95,10 @@ class CouponSeeder extends Seeder
         ];
 
         foreach ($coupons as $coupon) {
-            Coupon::create($coupon);
+            Coupon::updateOrCreate(
+                ['code' => $coupon['code']],
+                $coupon
+            );
         }
     }
 }

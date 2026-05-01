@@ -21,7 +21,7 @@ Successfully implemented **OTP-based authentication API** with **Firebase SMS de
   - Service Provider: Google Firebase
   - Delivery Method: Direct SMS to phone
   - OTP Length: 6 digits
-  - Expiration: 10 minutes
+  - Expiration: 30 minutes
 
 - **Created Services:**
   - `app/Services/FirebaseSmsService.php` - SMS service implementation
@@ -41,7 +41,7 @@ Successfully implemented **OTP-based authentication API** with **Firebase SMS de
 - **Created AuthController** (`/app/Http/Controllers/Auth/AuthController.php`)
   - Comprehensive error handling
   - OTP generation (6-digit random)
-  - OTP expiration (10 minutes)
+  - OTP expiration (30 minutes)
   - Sanctum token generation on successful verification
   - Email sending via Mail facade
 
@@ -73,7 +73,7 @@ Response (200 OK):
   "message": "OTP sent successfully",
   "data": {
     "phone": "9876543210",
-    "expires_in": 600
+    "expires_in": 1800
   }
 }
 ```
@@ -122,7 +122,7 @@ Response (200 OK):
   "message": "OTP resent successfully",
   "data": {
     "phone": "9876743210",
-    "expires_in": 600
+    "expires_in": 1800
   }
 }
 ```
@@ -156,7 +156,7 @@ FIREBASE_PRIVATE_KEY_PATH=storage/firebase/service-account-key.json
 
 # OTP Configuration
 OTP_LENGTH=6
-OTP_EXPIRY_MINUTES=10
+OTP_EXPIRY_MINUTES=30
 SMS_PROVIDER=firebase
 ```
 
@@ -291,7 +291,7 @@ curl -X POST http://localhost:8000/api/auth/login \
 #   "message": "OTP sent successfully",
 #   "data": {
 #     "phone": "9876543210",
-#     "expires_in": 600
+#     "expires_in": 1800
 #   }
 # }
 
