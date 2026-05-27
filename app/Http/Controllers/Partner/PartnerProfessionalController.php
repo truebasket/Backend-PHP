@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Partner;
 
-use App\Models\Partner;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Validation\ValidationException;
@@ -75,14 +74,14 @@ class PartnerProfessionalController extends Controller
 
         $partner = $request->partner();
 
-        // Store file
+        // Store file directly in public/uploads/ — no symlink required
         $fileName = 'id_proof_' . $partner->id . '_' . time() . '.' . $validated['id_proof']->extension();
-        $path = $validated['id_proof']->storeAs('profile_documents/partners/id_proof', $fileName, 'public');
+        $path = $validated['id_proof']->storeAs('profile_documents/partners/id_proof', $fileName, 'uploads');
 
         // Update partner
         $partner->update([
             'id_proof_path' => $path,
-            'id_proof_url' => url('storage/' . $path),
+            'id_proof_url' => url('uploads/' . $path),
             'id_proof_type' => $validated['id_proof_type']
         ]);
 
@@ -117,14 +116,14 @@ class PartnerProfessionalController extends Controller
 
         $partner = $request->partner();
 
-        // Store file
+        // Store file directly in public/uploads/ — no symlink required
         $fileName = 'other_proof_' . $partner->id . '_' . time() . '.' . $validated['other_proof']->extension();
-        $path = $validated['other_proof']->storeAs('profile_documents/partners/other_proof', $fileName, 'public');
+        $path = $validated['other_proof']->storeAs('profile_documents/partners/other_proof', $fileName, 'uploads');
 
         // Update partner
         $partner->update([
             'other_proof_path' => $path,
-            'other_proof_url' => url('storage/' . $path),
+            'other_proof_url' => url('uploads/' . $path),
             'other_proof_type' => $validated['other_proof_type']
         ]);
 

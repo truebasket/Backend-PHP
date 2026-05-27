@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminServiceController;
 use App\Http\Controllers\Admin\AdminTicketController;
+use App\Http\Controllers\Admin\AdminFaqController;
 
 Route::prefix('admin')->group(function () {
     // Auth endpoints (no middleware required for login)
@@ -109,6 +110,12 @@ Route::prefix('admin')->group(function () {
         Route::put('/services/{id}', [AdminServiceController::class, 'update']);
         Route::put('/services/{id}/toggle-status', [AdminServiceController::class, 'toggleStatus']);
         Route::delete('/services/{id}', [AdminServiceController::class, 'destroy']);
+
+        // FAQ Management
+        Route::get('/faqs', [AdminFaqController::class, 'index']);
+        Route::post('/faqs', [AdminFaqController::class, 'store']);
+        Route::put('/faqs/{id}', [AdminFaqController::class, 'update']);
+        Route::delete('/faqs/{id}', [AdminFaqController::class, 'destroy']);
 
         // Settings Management
         Route::get('/settings', [AdminSettingsController::class, 'index']);

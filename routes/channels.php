@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Broadcast;
 */
 
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
+    if (!$user instanceof \App\Models\User) {
+        return false;
+    }
+
     return (int) $user->id === (int) $id;
 });
 
@@ -23,21 +27,30 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
  * 
  * Format: chat.{chat_id}
  */
-Broadcast::private('chat.{chatId}', function ($user, $chatId) {
+// Use Broadcast::channel (not Broadcast::private). In Laravel 11+, Broadcast::private()
+// is only for the fluent anonymous broadcast API and does NOT register auth callbacks.
+Broadcast::channel('chat.{chatId}', function ($user, $chatId) {
     $chat = \App\Models\Chat::find($chatId);
 
     if (!$chat) {
         return false;
     }
 
-    // Allow access if user is a participant in the chat
-    return $chat->canAccess($user->id, 'user');
+    if ($user instanceof \App\Models\User) {
+        return $chat->canAccess($user->id, 'user');
+    }
+
+    if ($user instanceof \App\Models\Partner) {
+        return $chat->canAccess($user->id, 'partner');
+    }
+
+    return false;
 });
 
 /**
  * Alternative: Channel for partner receiving messages
  */
-Broadcast::private('chat-partner.{chatId}', function ($user, $chatId) {
+Broadcast::channel('chat-partner.{chatId}', function ($user, $chatId) {
     // This would be used for partner authentication
     // For now, using API token authentication in ChatController
     return true;
@@ -46,7 +59,7 @@ Broadcast::private('chat-partner.{chatId}', function ($user, $chatId) {
 /**
  * Alternative: Channel for admin receiving messages
  */
-Broadcast::private('chat-admin.{chatId}', function ($user, $chatId) {
+Broadcast::channel('chat-admin.{chatId}', function ($user, $chatId) {
     // This would be used for admin authentication
     // For now, using API token authentication in ChatController
     return true;

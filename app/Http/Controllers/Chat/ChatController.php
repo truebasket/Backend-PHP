@@ -6,67 +6,93 @@ use App\Events\SendMessageEvent;
 use App\Models\Chat;
 use App\Models\Message;
 use App\Models\Booking;
+use App\Models\User;
+use App\Models\Partner;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Storage;
 
 class ChatController extends Controller
 {
     /**
      * Create or get an existing chat
-     * 
+     * Supports BOTH user and partner tokens
+     *
      * POST /api/chats/create-or-get
+     *
+     * If User Token:
      * {
      *   "type": "user_admin|user_partner",
-     *   "partner_id": 123,  // Required for user_partner type
-     *   "job_id": 456       // Required for user_partner type
+     *   "partner_id": 123,  // Required for user_partner
+     *   "job_id": 456       // Required for user_partner
+     * }
+     *
+     * If Partner Token:
+     * {
+     *   "type": "user_partner",
+     *   "user_id": 456,     // Required
+     *   "job_id": 789       // Required
      * }
      */
     public function createOrGet(Request $request)
     {
-        $user = $request->user();
+        // Detect if authenticated user is User or Partner
+        $token = $request->bearerToken();
+        $isPartner = false;
+        $user = null;
+        $partner = null;
+
+        if (!$token) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized - no token provided'
+            ], 401);
+        }
+
+        // Try to find as User first
+        $user = User::where('api_token', $token)->first();
+
+        // If not a user token, try Partner token
+        if (!$user) {
+            $partner = Partner::where('api_token', $token)->first();
+            $isPartner = true;
+        }
+
+        // If neither, return unauthorized
+        if (!$user && !$partner) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized - invalid token'
+            ], 401);
+        }
 
         $validated = $request->validate([
             'type' => 'required|in:user_admin,user_partner',
-            'partner_id' => 'required_if:type,user_partner|exists:partners,id',
+            'partner_id' => 'nullable|exists:partners,id',
+            'user_id' => 'nullable|exists:users,id',
             'job_id' => 'required_if:type,user_partner|exists:bookings,id',
+            'admin_id' => 'nullable|exists:admin_users,id',
         ]);
 
         try {
-            // For user_partner chat, validate that job is accepted
             if ($validated['type'] === 'user_partner') {
-                $booking = Booking::find($validated['job_id']);
-
-                // Check if job belongs to the user
-                if ($booking->user_id !== $user->id) {
+                // User initiates chat with Partner
+                if (!$isPartner) {
+                    return $this->createOrGetUserPartnerChat($request, $user, $validated);
+                }
+                // Partner initiates chat with User
+                else {
+                    return $this->createOrGetPartnerUserChat($request, $partner, $validated);
+                }
+            } else {
+                // user_admin chat (only users can initiate)
+                if ($isPartner) {
                     return response()->json([
                         'success' => false,
-                        'errors' => ['Job does not belong to this user']
+                        'errors' => ['Partners cannot create admin chats']
                     ], 403);
                 }
 
-                // Check if job is accepted by the partner
-                if ($booking->partner_id !== $validated['partner_id'] || $booking->status !== 'accepted') {
-                    return response()->json([
-                        'success' => false,
-                        'errors' => ['Job must be accepted by the partner before chat']
-                    ], 400);
-                }
-
-                // Find or create chat
-                $chat = Chat::firstOrCreate(
-                    [
-                        'type' => 'user_partner',
-                        'user_id' => $user->id,
-                        'partner_id' => $validated['partner_id'],
-                        'job_id' => $validated['job_id'],
-                    ]
-                );
-            } else {
-                // For user_admin chat, find or create
-                // For now, we'll use admin_id = 1 (default support admin)
-                // In production, you might want to assign specific admin
-                $adminId = $request->admin_id ?? 1;
+                $adminId = $validated['admin_id'] ?? 1;
 
                 $chat = Chat::firstOrCreate(
                     [
@@ -75,18 +101,116 @@ class ChatController extends Controller
                         'admin_id' => $adminId,
                     ]
                 );
-            }
 
-            return response()->json([
-                'success' => true,
-                'data' => $this->formatChatResponse($chat)
-            ]);
+                return response()->json([
+                    'success' => true,
+                    'data' => $this->formatChatResponse($chat)
+                ]);
+            }
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'errors' => [$e->getMessage()]
             ], 500);
         }
+    }
+
+    /**
+     * User creates/gets chat with Partner
+     */
+    private function createOrGetUserPartnerChat(Request $request, User $user, array $validated)
+    {
+        if (!isset($validated['partner_id']) || !isset($validated['job_id'])) {
+            return response()->json([
+                'success' => false,
+                'errors' => ['partner_id and job_id are required for user_partner chat']
+            ], 422);
+        }
+
+        $booking = Booking::find($validated['job_id']);
+
+        // Check if job belongs to the user
+        if ($booking->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'errors' => ['Job does not belong to this user']
+            ], 403);
+        }
+
+        // Check if job is accepted by the partner
+        if ($booking->partner_id !== $validated['partner_id'] || $booking->status !== 'accepted') {
+            return response()->json([
+                'success' => false,
+                'errors' => ['Job must be accepted by the partner before chat']
+            ], 400);
+        }
+
+        $chat = Chat::firstOrCreate(
+            [
+                'type' => 'user_partner',
+                'user_id' => $user->id,
+                'partner_id' => $validated['partner_id'],
+                'job_id' => $validated['job_id'],
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->formatChatResponse($chat)
+        ]);
+    }
+
+    /**
+     * Partner creates/gets chat with User
+     */
+    private function createOrGetPartnerUserChat(Request $request, Partner $partner, array $validated)
+    {
+        if (!isset($validated['user_id']) || !isset($validated['job_id'])) {
+            return response()->json([
+                'success' => false,
+                'errors' => ['user_id and job_id are required for partner_user chat']
+            ], 422);
+        }
+
+        $booking = Booking::find($validated['job_id']);
+
+        // Check if partner is assigned to this job
+        if ($booking->partner_id !== $partner->id) {
+            return response()->json([
+                'success' => false,
+                'errors' => ['You are not assigned to this job']
+            ], 403);
+        }
+
+        // Check if job belongs to the user
+        if ($booking->user_id !== $validated['user_id']) {
+            return response()->json([
+                'success' => false,
+                'errors' => ['User does not own this job']
+            ], 403);
+        }
+
+        // Check if job is accepted
+        if ($booking->status !== 'accepted') {
+            return response()->json([
+                'success' => false,
+                'errors' => ['Job must be in accepted status']
+            ], 400);
+        }
+
+        $chat = Chat::firstOrCreate(
+            [
+                'type' => 'user_partner',
+                'user_id' => $validated['user_id'],
+                'partner_id' => $partner->id,
+                'job_id' => $validated['job_id'],
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->formatChatResponse($chat)
+        ]);
     }
 
     /**
@@ -143,9 +267,10 @@ class ChatController extends Controller
             // Handle file upload for images
             if ($validated['message_type'] === 'image' && $request->hasFile('file')) {
                 $file = $request->file('file');
-                $path = $file->store('chats/messages', 'public');
+                // Store directly in public/uploads/ — no symlink required on cPanel
+                $path = $file->store('chats/messages', 'uploads');
                 $messageData['file_path'] = $path;
-                $messageData['file_url'] = Storage::disk('public')->url($path);
+                $messageData['file_url'] = url('uploads/' . $path);
                 $messageData['message'] = $validated['message'] ?? '[Image]';
             } else {
                 $messageData['message'] = $validated['message'];
@@ -580,9 +705,10 @@ class ChatController extends Controller
             // Handle file upload for images
             if ($validated['message_type'] === 'image' && $request->hasFile('file')) {
                 $file = $request->file('file');
-                $path = $file->store('chats/messages', 'public');
+                // Store directly in public/uploads/ — no symlink required on cPanel
+                $path = $file->store('chats/messages', 'uploads');
                 $messageData['file_path'] = $path;
-                $messageData['file_url'] = Storage::disk('public')->url($path);
+                $messageData['file_url'] = url('uploads/' . $path);
                 $messageData['message'] = $validated['message'] ?? '[Image]';
             } else {
                 $messageData['message'] = $validated['message'];

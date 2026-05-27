@@ -162,7 +162,7 @@ class BookingController extends Controller
             'selected_days.*' => 'string|in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday',
             'time_slot' => 'required|string|max:20',
             'scheduled_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date|before_or_equal:end_date',
-            'start_date' => 'required|date_format:Y-m-d|after:today',
+            'start_date' => 'required|date_format:Y-m-d',
             'end_date' => 'required|date_format:Y-m-d|after:start_date',
             'duration' => 'required|string|max:20',
             'coupon_code' => 'nullable|string|max:50',

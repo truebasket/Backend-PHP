@@ -16,6 +16,10 @@ class AdminBookingController extends Controller
     {
         $query = Booking::with('user', 'partner');
 
+        if ($request->has('booking_type')) {
+            $query->where('booking_type', $request->booking_type);
+        }
+
         if ($request->has('status')) {
             $query->where('status', $request->status);
         }

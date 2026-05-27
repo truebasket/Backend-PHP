@@ -73,12 +73,12 @@ class PartnerProfileController extends Controller
             'photo' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120'
         ]);
 
-        // Store photo
+        // Store photo directly in public/uploads/ — no symlink required
         $file = $validated['photo'];
         $fileName = 'partner_' . $partner->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('profile_photos/partners', $fileName, 'public');
+        $path = $file->storeAs('profile_photos/partners', $fileName, 'uploads');
 
-        $photoUrl = asset('storage/' . $path);
+        $photoUrl = url('uploads/' . $path);
 
         $partner->update([
             'photo_path' => $path,

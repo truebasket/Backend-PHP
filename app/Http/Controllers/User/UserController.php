@@ -76,13 +76,13 @@ class UserController extends Controller
 
             // Supports multipart/form-data with optional photo file.
             if ($request->hasFile('photo')) {
-                if ($user->photo_path && Storage::disk('public')->exists($user->photo_path)) {
-                    Storage::disk('public')->delete($user->photo_path);
+                if ($user->photo_path && Storage::disk('uploads')->exists($user->photo_path)) {
+                    Storage::disk('uploads')->delete($user->photo_path);
                 }
 
-                $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'public');
+                $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'uploads');
                 $user->photo_path = $photoPath;
-                $user->photo_url = Storage::url($photoPath);
+                $user->photo_url = url('uploads/' . $photoPath);
             }
 
             $user->save();
@@ -134,13 +134,13 @@ class UserController extends Controller
             $user = $request->user();
 
             // Delete old photo if exists
-            if ($user->photo_path && Storage::disk('public')->exists($user->photo_path)) {
-                Storage::disk('public')->delete($user->photo_path);
+            if ($user->photo_path && Storage::disk('uploads')->exists($user->photo_path)) {
+                Storage::disk('uploads')->delete($user->photo_path);
             }
 
-            // Store new photo
-            $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'public');
-            $photoUrl = Storage::url($photoPath);
+            // Store new photo directly in public/uploads/ — no symlink required
+            $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'uploads');
+            $photoUrl = url('uploads/' . $photoPath);
 
             // Update user record
             $user->photo_path = $photoPath;

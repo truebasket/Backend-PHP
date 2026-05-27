@@ -21,7 +21,7 @@ class PartnerDashboardController extends Controller
         $todayEarnings = Booking::where('partner_id', $partner->id)
             ->whereDate('created_at', today())
             ->where('status', 'completed')
-            ->sum('subtotal');
+            ->sum('total');
 
         // Get rating details
         $rating = round($partner->rating ?? 0, 1);
@@ -41,17 +41,17 @@ class PartnerDashboardController extends Controller
                 'customer_photo' => $b->user?->photo_url,
                 'service_name'   => $this->getServiceName($b),
                 'service_tags'   => $this->getServiceTags($b),
-                'price'          => round($b->subtotal, 2),
+                'price'          => round($b->total, 2),
                 'location'       => $b->location ?? 'Not specified',
                 'duration'       => $b->duration ?? '2 hrs',
-                'booking_date'   => $b->scheduled_date ?? $b->booking_date ?? null,
-                'booking_time'   => $b->time_slot ?? $b->booking_time ?? null,
+                'booking_date'   => $b->scheduled_date?->format('d M Y') ?? $b->created_at->format('d M Y'),
+                'booking_time'   => $b->time_slot ?? null,
                 'status'         => 'pending',
             ]);
 
         // Preview: next 3 upcoming confirmed/in-progress jobs
         $upcomingJobs = Booking::where('partner_id', $partner->id)
-            ->whereIn('status', ['confirmed', 'in_progress'])
+            ->whereIn('status', ['accepted', 'in_progress'])
             ->with(['user', 'services.service'])
             ->orderBy('scheduled_date', 'asc')
             ->orderBy('time_slot', 'asc')
@@ -59,11 +59,13 @@ class PartnerDashboardController extends Controller
             ->get()
             ->map(fn ($b) => [
                 'id'           => $b->id,
-                'day_label'    => $b->scheduled_date ? strtoupper(
-                                    (\Carbon\Carbon::parse($b->scheduled_date))->format('D')
-                                ) : ($b->booking_date ? strtoupper(($b->booking_date instanceof \Carbon\Carbon) ? $b->booking_date->format('D') : (\Carbon\Carbon::parse($b->booking_date))->format('D')) : null),
-                'date'         => $b->scheduled_date ? (\Carbon\Carbon::parse($b->scheduled_date))->format('Y-m-d') : ($b->booking_date ? (($b->booking_date instanceof \Carbon\Carbon) ? $b->booking_date->format('Y-m-d') : (\Carbon\Carbon::parse($b->booking_date))->format('Y-m-d')) : null),
-                'time'         => $b->time_slot ?? $b->booking_time ?? null,
+                'day_label'    => $b->scheduled_date
+                                    ? strtoupper($b->scheduled_date->format('D'))
+                                    : strtoupper($b->created_at->format('D')),
+                'date'         => $b->scheduled_date
+                                    ? $b->scheduled_date->format('d M Y')
+                                    : $b->created_at->format('d M Y'),
+                'time'         => $b->time_slot ?? null,
                 'service_name' => $this->getServiceName($b),
                 'location'     => $b->location ?? 'Not specified',
                 'customer_name'=> $b->user?->name ?? 'User',
@@ -134,12 +136,12 @@ class PartnerDashboardController extends Controller
                     'customer_name' => $booking->user?->name ?? 'User',
                     'customer_photo' => $booking->user?->photo_url,
                     'service_name' => $this->getServiceName($booking),
-                    'price' => round($booking->subtotal, 2),
+                    'price' => round($booking->total, 2),
                     'location' => $booking->location ?? 'Not specified',
                     'duration' => $booking->duration ?? '2 hrs',
-                    'requested_date' => $booking->scheduled_date ?? $booking->booking_date ?? null,
-                    'requested_time' => $booking->time_slot ?? $booking->booking_time ?? null,
-                    'starts_in' => $booking->scheduled_date ?? $booking->booking_date, // Calculate from booking date
+                    'requested_date' => $booking->scheduled_date?->format('d M Y') ?? $booking->created_at->format('d M Y'),
+                    'requested_time' => $booking->time_slot ?? null,
+                    'starts_in' => $booking->scheduled_date?->format('d M Y') ?? $booking->created_at->format('d M Y'),
                     'status' => 'pending'
                 ];
             });
@@ -160,26 +162,28 @@ class PartnerDashboardController extends Controller
 
         // Get confirmed bookings for this partner
         $upcomingJobs = Booking::where('partner_id', $partner->id)
-            ->whereIn('status', ['confirmed', 'in_progress'])
-            ->with(['user', 'services.service'])
+            ->whereIn('status', ['accepted', 'in_progress'])
+            ->with(['user', 'address', 'services.service'])
             ->orderBy('scheduled_date', 'asc')
             ->orderBy('time_slot', 'asc')
             ->get()
             ->map(function ($booking) {
+                $displayDate = $booking->scheduled_date?->format('d M Y') ?? $booking->created_at->format('d M Y');
+                $dayLabel    = $booking->scheduled_date?->format('D') ?? $booking->created_at->format('D');
                 return [
-                    'id' => $booking->id,
-                    'booking_id' => $booking->id,
-                    'date' => $booking->scheduled_date ? (\Carbon\Carbon::parse($booking->scheduled_date))->format('Y-m-d') : ($booking->booking_date ? (($booking->booking_date instanceof \Carbon\Carbon) ? $booking->booking_date->format('Y-m-d') : (\Carbon\Carbon::parse($booking->booking_date))->format('Y-m-d')) : null),
-                    'day' => $booking->scheduled_date ? (\Carbon\Carbon::parse($booking->scheduled_date))->format('D') : ($booking->booking_date ? (($booking->booking_date instanceof \Carbon\Carbon) ? $booking->booking_date->format('D') : (\Carbon\Carbon::parse($booking->booking_date))->format('D')) : null),
-                    'time' => $booking->time_slot ?? $booking->booking_time ?? null,
-                    'service_name' => $this->getServiceName($booking),
-                    'location' => $booking->location ?? 'Not specified',
+                    'id'            => $booking->id,
+                    'booking_id'    => $booking->id,
+                    'date'          => $displayDate,
+                    'day'           => strtoupper($dayLabel),
+                    'time'          => $booking->time_slot ?? null,
+                    'service_name'  => $this->getServiceName($booking),
+                    'location'      => $booking->address?->city ?? 'Not specified',
                     'customer_name' => $booking->user?->name ?? 'User',
-                    'customer_photo' => $booking->user?->photo_url,
-                    'address' => $booking->address?->full_address ?? 'Address not available',
-                    'price' => round($booking->subtotal, 2),
-                    'status' => $booking->status === 'confirmed' ? 'Confirmed' : 'In Progress',
-                    'status_color' => $booking->status === 'confirmed' ? 'green' : 'blue'
+                    'customer_photo'=> $booking->user?->photo_url,
+                    'address'       => $booking->address?->address ?? 'Address not available',
+                    'price'         => round($booking->total, 2),
+                    'status'        => $booking->status === 'accepted' ? 'Confirmed' : 'In Progress',
+                    'status_color'  => $booking->status === 'accepted' ? 'green' : 'blue',
                 ];
             });
 
@@ -265,7 +269,7 @@ class PartnerDashboardController extends Controller
         $todayEarnings = Booking::where('partner_id', $partner->id)
             ->whereDate('created_at', today())
             ->where('status', 'completed')
-            ->sum('subtotal');
+            ->sum('total');
 
         return response()->json([
             'success' => true,

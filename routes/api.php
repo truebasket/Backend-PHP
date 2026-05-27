@@ -20,6 +20,7 @@ Route::prefix('auth')->group(function () {
 
     Route::post('send-otp', 'App\Http\Controllers\Auth\AuthController@sendOtp');
     Route::post('verify-otp', 'App\Http\Controllers\Auth\AuthController@verifyOtp');
+    Route::post('set-name', 'App\Http\Controllers\Auth\AuthController@setName');
     Route::post('resend-otp', 'App\Http\Controllers\Auth\AuthController@resendOtp');
 });
 
@@ -29,6 +30,7 @@ Route::prefix('partner/auth')->group(function () {
     
     Route::post('send-otp', 'App\Http\Controllers\Partner\PartnerAuthController@sendOtp');
     Route::post('verify-otp', 'App\Http\Controllers\Partner\PartnerAuthController@verifyOtp');
+    Route::post('set-name', 'App\Http\Controllers\Partner\PartnerAuthController@setName');
     Route::post('resend-otp', 'App\Http\Controllers\Partner\PartnerAuthController@resendOtp');
 });
 
@@ -40,11 +42,18 @@ Route::prefix('location')->group(function () {
     Route::get('service-areas', 'App\Http\Controllers\Location\LocationController@getServiceAreas');
 });
 
-// Tickets (User or Partner authentication)
+// Chat & Tickets (User or Partner authentication)
 Route::middleware('verify.user_or_partner.token')->group(function () {
+    // Chat System - Create or Get (Supports both user and partner tokens)
+    Route::post('chats/create-or-get', 'App\Http\Controllers\Chat\ChatController@createOrGet');
+
+    // Tickets
     Route::post('tickets', 'App\Http\Controllers\Ticket\TicketController@store');
     Route::get('tickets', 'App\Http\Controllers\Ticket\TicketController@index');
 });
+
+// Home Screen — Banners & FAQs
+Route::get('home', 'App\Http\Controllers\Home\HomeController@index');
 
 // Protected Routes (Authentication Required)
 Route::middleware('verify.api.token')->group(function () {
@@ -154,7 +163,6 @@ Route::middleware('verify.api.token')->group(function () {
     // Chat System
     Route::prefix('chats')->group(function () {
         Route::get('/', 'App\Http\Controllers\Chat\ChatController@index');
-        Route::post('create-or-get', 'App\Http\Controllers\Chat\ChatController@createOrGet');
         Route::get('unread-count', 'App\Http\Controllers\Chat\ChatController@unreadCount');
         Route::get('{chat_id}/messages', 'App\Http\Controllers\Chat\ChatController@getMessages');
         Route::post('{chat_id}/messages', 'App\Http\Controllers\Chat\ChatController@sendMessage');

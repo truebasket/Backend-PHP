@@ -22,3 +22,22 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Claude Code AI assistant memory — local only, not needed in repo
+/.claude
+
+# Debug / test scripts (root-level one-off files)
+/debug-*.php
+/test-*.php
+/test-*.ps1
+/check-*.php
+/fix-*.php
+/db-check.php
+/run-tests.ps1
+
+# Documentation generated during development
+*.postman_collection.json
+/vendor.zip
+
+# Uploaded files (served directly, not in version control)
+/public/uploads

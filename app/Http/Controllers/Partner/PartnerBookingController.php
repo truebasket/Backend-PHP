@@ -31,14 +31,16 @@ class PartnerBookingController extends Controller
                     'booking_id' => $job->id,
                     'booking_type' => $job->booking_type,
                     'status' => $job->status,
+                    'customer_id' => $job->user?->id,
                     'customer_name' => $job->user?->name ?? 'Customer',
+                    'customer_phone' => $job->user?->phone,
                     'customer_photo' => $job->user?->photo_url,
                     'address' => $job->address?->address_line1 . ', ' . $job->address?->city,
-                    'scheduled_date' => $job->scheduled_date?->format('Y-m-d'),
-                    'start_date' => $job->start_date?->format('Y-m-d'),
-                    'end_date' => $job->end_date?->format('Y-m-d'),
-                    'selected_days' => $job->selected_days ?? [],
-                    'time_slot' => $job->time_slot,
+                    'scheduled_date' => $job->scheduled_date?->format('d M Y') ?? $job->created_at->format('d M Y'),
+                    'start_date'     => $job->start_date?->format('d M Y'),
+                    'end_date'       => $job->end_date?->format('d M Y'),
+                    'selected_days'  => $job->selected_days ?? [],
+                    'time_slot'      => $job->time_slot ?? null,
                     'services' => $job->services->map(fn($s) => [
                         'name' => $s->service?->name ?? 'Service',
                         'quantity' => $s->quantity,
@@ -94,7 +96,9 @@ class PartnerBookingController extends Controller
                 'booking_id' => $booking->id,
                 'status' => 'accepted',
                 'start_pin' => $startPin,
+                'customer_id' => $booking->user?->id,
                 'customer_name' => $booking->user?->name,
+                'customer_phone' => $booking->user?->phone,
                 'address' => $booking->address?->address_line1 . ', ' . $booking->address?->city,
                 'total' => $booking->total,
                 'booking_type' => $booking->booking_type,
@@ -232,7 +236,9 @@ class PartnerBookingController extends Controller
                 'booking_id' => $booking->id,
                 'status' => 'in_progress',
                 'service_started_at' => $booking->service_started_at->toDateTimeString(),
+                'customer_id' => $booking->user?->id,
                 'customer_name' => $booking->user?->name,
+                'customer_phone' => $booking->user?->phone,
                 'address' => $booking->address?->address_line1 . ', ' . $booking->address?->city,
             ]
         ]);
@@ -378,6 +384,7 @@ class PartnerBookingController extends Controller
             'total'        => $booking->total,
 
             'customer' => [
+                'id'        => $booking->user?->id,
                 'name'      => $booking->user?->name,
                 'phone'     => $booking->user?->phone,
                 'photo_url' => $booking->user?->photo_url,
@@ -396,12 +403,12 @@ class PartnerBookingController extends Controller
                 'price'    => $s->price,
             ]),
 
-            'scheduled_date' => $booking->scheduled_date?->format('Y-m-d'),
-            'start_date' => $booking->start_date?->format('Y-m-d'),
-            'end_date' => $booking->end_date?->format('Y-m-d'),
-            'selected_days' => $booking->selected_days ?? [],
-            'date'      => $booking->scheduled_date?->format('d M Y'),
-            'time_slot' => $booking->time_slot,
+            'scheduled_date' => $booking->scheduled_date?->format('d M Y') ?? $booking->created_at->format('d M Y'),
+            'start_date'     => $booking->start_date?->format('d M Y'),
+            'end_date'       => $booking->end_date?->format('d M Y'),
+            'selected_days'  => $booking->selected_days ?? [],
+            'date'           => $booking->scheduled_date?->format('d M Y') ?? $booking->created_at->format('d M Y'),
+            'time_slot'      => $booking->time_slot ?? null,
 
             'partner_assigned_at'  => $booking->partner_assigned_at?->toDateTimeString(),
             'service_started_at'   => $booking->service_started_at?->toDateTimeString(),
@@ -508,15 +515,17 @@ class PartnerBookingController extends Controller
                 'booking_type'  => $job->booking_type,
                 'status'        => $job->status,
                 'status_badge'  => $statusBadge,
+                'customer_id'   => $job->user?->id,
                 'customer_name' => $job->user?->name ?? 'Customer',
+                'customer_phone'=> $job->user?->phone,
                 'customer_photo'=> $job->user?->photo_url,
                 'location'      => $addressShort,
                 'service_label' => $serviceLabel,
                 'service_tags'  => $serviceTags,
                 'total'         => $job->total,
                 'duration'      => $job->duration ?? '2 hrs',
-                'scheduled_date'=> $job->scheduled_date?->format('d M Y'),
-                'time_slot'     => $job->time_slot,
+                'scheduled_date'=> $job->scheduled_date?->format('d M Y') ?? $job->created_at->format('d M Y'),
+                'time_slot'     => $job->time_slot ?? null,
             ];
 
             // Tab-specific additions
@@ -587,10 +596,10 @@ class PartnerBookingController extends Controller
             ])))
             : 'Not specified';
 
-        $baseServiceFee = $booking->subtotal;
+        $baseServiceFee = round($booking->subtotal ?? 0, 2);
         $convenienceTax = round(($booking->gst ?? 0) + ($booking->platform_fee ?? 0), 2);
         $tipAmount      = round($booking->tip_amount ?? 0, 2);
-        $totalEarning   = round($baseServiceFee + $convenienceTax + $tipAmount, 2);
+        $totalEarning   = round(($booking->total ?? 0) + $tipAmount, 2);
 
         return response()->json([
             'success' => true,
@@ -600,12 +609,14 @@ class PartnerBookingController extends Controller
                 'completed_at'      => $booking->service_completed_at?->format('d M Y, h:i A'),
 
                 'customer' => [
+                    'id'        => $booking->user?->id,
                     'name'      => $booking->user?->name,
+                    'phone'     => $booking->user?->phone,
                     'photo_url' => $booking->user?->photo_url,
                 ],
 
                 'service_type' => $serviceLabel,
-                'timeline'     => $booking->scheduled_date?->format('d M Y') . ', ' . $booking->time_slot,
+                'timeline'     => ($booking->scheduled_date?->format('d M Y') ?? $booking->created_at->format('d M Y')) . ($booking->time_slot ? ', ' . $booking->time_slot : ''),
                 'work_address' => $fullAddress,
 
                 'client_feedback' => [

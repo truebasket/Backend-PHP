@@ -47,6 +47,17 @@ return [
             'report' => false,
         ],
 
+        // Direct-to-public disk — no symlink needed, works on cPanel shared hosting.
+        // Files land in public/uploads/ and are served at APP_URL/uploads/...
+        'uploads' => [
+            'driver' => 'local',
+            'root' => public_path('uploads'),
+            'url' => env('APP_URL').'/uploads',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

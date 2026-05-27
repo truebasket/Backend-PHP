@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Service;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
 
 class AdminServiceController extends Controller
@@ -77,8 +76,9 @@ class AdminServiceController extends Controller
 
         $imageUrl = null;
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('services', 'public');
-            $imageUrl = url(Storage::url($path));
+            // Store directly in public/uploads/ — no symlink required on cPanel
+            $path = $request->file('image')->store('services', 'uploads');
+            $imageUrl = url('uploads/' . $path);
         }
 
         $service = Service::create([
@@ -158,8 +158,9 @@ class AdminServiceController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('services', 'public');
-            $validated['image_url'] = url(Storage::url($path));
+            // Store directly in public/uploads/ — no symlink required on cPanel
+            $path = $request->file('image')->store('services', 'uploads');
+            $validated['image_url'] = url('uploads/' . $path);
         }
 
         unset($validated['image']);
