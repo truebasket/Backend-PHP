@@ -47,12 +47,13 @@ return [
             'report' => false,
         ],
 
-        // Direct-to-public disk — no symlink needed, works on cPanel shared hosting.
-        // Files land in public/uploads/ and are served at APP_URL/uploads/...
-        'uploads' => [
+        // Direct-to-public disk — stores files in public/storage/ (real folder, not symlink).
+        // On this cPanel setup the project root is the domain root, so public/ is a subpath.
+        // Files are served at APP_URL/public/storage/...
+        'public_storage' => [
             'driver' => 'local',
-            'root' => public_path('uploads'),
-            'url' => env('APP_URL').'/uploads',
+            'root' => public_path('storage'),
+            'url' => env('APP_URL').'/public/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Partner;
 
-use App\Models\Partner;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -73,12 +72,12 @@ class PartnerProfileController extends Controller
             'photo' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120'
         ]);
 
-        // Store photo directly in public/uploads/ — no symlink required
+        // Store into public/storage/ — real folder Apache serves directly on cPanel
         $file = $validated['photo'];
         $fileName = 'partner_' . $partner->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('profile_photos/partners', $fileName, 'uploads');
+        $path = $file->storeAs('profile_photos/partners', $fileName, 'public_storage');
 
-        $photoUrl = url('uploads/' . $path);
+        $photoUrl = url('public/storage/' . $path);
 
         $partner->update([
             'photo_path' => $path,

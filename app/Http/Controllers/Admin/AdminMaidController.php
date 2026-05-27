@@ -426,7 +426,7 @@ class AdminMaidController extends Controller
         }
 
         if (!empty($pathValue)) {
-            return url('storage/' . ltrim($pathValue, '/'));
+            return url('public/storage/' . ltrim($pathValue, '/'));
         }
 
         return null;

@@ -267,10 +267,10 @@ class ChatController extends Controller
             // Handle file upload for images
             if ($validated['message_type'] === 'image' && $request->hasFile('file')) {
                 $file = $request->file('file');
-                // Store directly in public/uploads/ — no symlink required on cPanel
-                $path = $file->store('chats/messages', 'uploads');
+                // Store into public/storage/ — real folder Apache serves directly on cPanel
+                $path = $file->store('chats/messages', 'public_storage');
                 $messageData['file_path'] = $path;
-                $messageData['file_url'] = url('uploads/' . $path);
+                $messageData['file_url'] = url('public/storage/' . $path);
                 $messageData['message'] = $validated['message'] ?? '[Image]';
             } else {
                 $messageData['message'] = $validated['message'];
@@ -705,10 +705,10 @@ class ChatController extends Controller
             // Handle file upload for images
             if ($validated['message_type'] === 'image' && $request->hasFile('file')) {
                 $file = $request->file('file');
-                // Store directly in public/uploads/ — no symlink required on cPanel
-                $path = $file->store('chats/messages', 'uploads');
+                // Store into public/storage/ — real folder Apache serves directly on cPanel
+                $path = $file->store('chats/messages', 'public_storage');
                 $messageData['file_path'] = $path;
-                $messageData['file_url'] = url('uploads/' . $path);
+                $messageData['file_url'] = url('public/storage/' . $path);
                 $messageData['message'] = $validated['message'] ?? '[Image]';
             } else {
                 $messageData['message'] = $validated['message'];

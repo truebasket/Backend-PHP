@@ -76,9 +76,9 @@ class AdminServiceController extends Controller
 
         $imageUrl = null;
         if ($request->hasFile('image')) {
-            // Store directly in public/uploads/ — no symlink required on cPanel
-            $path = $request->file('image')->store('services', 'uploads');
-            $imageUrl = url('uploads/' . $path);
+            // Store into public/storage/ — real folder Apache serves directly on cPanel
+            $path = $request->file('image')->store('services', 'public_storage');
+            $imageUrl = url('public/storage/' . $path);
         }
 
         $service = Service::create([

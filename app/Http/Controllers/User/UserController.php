@@ -76,13 +76,13 @@ class UserController extends Controller
 
             // Supports multipart/form-data with optional photo file.
             if ($request->hasFile('photo')) {
-                if ($user->photo_path && Storage::disk('uploads')->exists($user->photo_path)) {
-                    Storage::disk('uploads')->delete($user->photo_path);
+                if ($user->photo_path && Storage::disk('public_storage')->exists($user->photo_path)) {
+                    Storage::disk('public_storage')->delete($user->photo_path);
                 }
 
-                $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'uploads');
+                $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'public_storage');
                 $user->photo_path = $photoPath;
-                $user->photo_url = url('uploads/' . $photoPath);
+                $user->photo_url = url('public/storage/' . $photoPath);
             }
 
             $user->save();
@@ -127,20 +127,20 @@ class UserController extends Controller
     public function uploadProfilePhoto(Request $request)
     {
         try {
-            $validated = $request->validate([
+            $request->validate([
                 'photo' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // 5MB max
             ]);
 
             $user = $request->user();
 
             // Delete old photo if exists
-            if ($user->photo_path && Storage::disk('uploads')->exists($user->photo_path)) {
-                Storage::disk('uploads')->delete($user->photo_path);
+            if ($user->photo_path && Storage::disk('public_storage')->exists($user->photo_path)) {
+                Storage::disk('public_storage')->delete($user->photo_path);
             }
 
-            // Store new photo directly in public/uploads/ — no symlink required
-            $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'uploads');
-            $photoUrl = url('uploads/' . $photoPath);
+            // Store into public/storage/ — real folder Apache serves directly on cPanel
+            $photoPath = $request->file('photo')->store('profile_photos/' . $user->id, 'public_storage');
+            $photoUrl = url('public/storage/' . $photoPath);
 
             // Update user record
             $user->photo_path = $photoPath;
